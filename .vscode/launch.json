@@ -1,0 +1,42 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        
+
+        {
+            "name": "flutter_interop_fhir",
+            "request": "launch",
+            "type": "dart",
+            "preLaunchTask": "Use Java 17 (SDKMAN)",
+            "env": {
+                "JAVA_HOME": "${env:HOME}/.sdkman/candidates/java/17.0.13-tem",
+                "PATH": "${env:HOME}/.sdkman/candidates/java/17.0.13-tem/bin:${env:PATH}"
+            }
+        },
+        {
+            "name": "flutter_interop_fhir (profile mode)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile",
+            "preLaunchTask": "Use Java 17 (SDKMAN)",
+            "env": {
+                "JAVA_HOME": "${env:HOME}/.sdkman/candidates/java/17.0.13-tem",
+                "PATH": "${env:HOME}/.sdkman/candidates/java/17.0.13-tem/bin:${env:PATH}"
+            }
+        },
+        {
+            "name": "flutter_interop_fhir (release mode)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "release",
+            "preLaunchTask": "Use Java 17 (SDKMAN)",
+            "env": {
+                "JAVA_HOME": "${env:HOME}/.sdkman/candidates/java/17.0.13-tem",
+                "PATH": "${env:HOME}/.sdkman/candidates/java/17.0.13-tem/bin:${env:PATH}"
+            }
+        }
+    ]
+}

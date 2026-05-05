@@ -1,0 +1,13 @@
+export 'health_connect_jni/android/content/_package.dart';
+export 'health_connect_jni/androidx/activity/_package.dart';
+export 'health_connect_jni/androidx/core/app/_package.dart';
+export 'health_connect_jni/androidx/health/connect/client/_package.dart';
+export 'health_connect_jni/androidx/health/connect/client/feature/_package.dart';
+export 'health_connect_jni/androidx/health/connect/client/permission/_package.dart';
+export 'health_connect_jni/androidx/health/connect/client/records/_package.dart';
+export 'health_connect_jni/androidx/health/connect/client/records/metadata/_package.dart';
+export 'health_connect_jni/androidx/health/connect/client/request/_package.dart';
+export 'health_connect_jni/androidx/health/connect/client/response/_package.dart';
+export 'health_connect_jni/androidx/health/connect/client/time/_package.dart';
+export 'health_connect_jni/androidx/health/connect/client/units/_package.dart';
+export 'health_connect_jni/java/time/_package.dart';

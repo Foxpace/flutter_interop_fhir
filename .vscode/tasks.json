@@ -1,0 +1,23 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Use Java 17 (SDKMAN)",
+            "type": "shell",
+            "command": "source \"$HOME/.sdkman/bin/sdkman-init.sh\" && sdk use java 17.0.13-tem && java -version",
+            "options": {
+                "shell": {
+                    "executable": "/bin/zsh",
+                    "args": [
+                        "-lc"
+                    ]
+                }
+            },
+            "presentation": {
+                "reveal": "never",
+                "panel": "shared"
+            },
+            "problemMatcher": []
+        }
+    ]
+}
