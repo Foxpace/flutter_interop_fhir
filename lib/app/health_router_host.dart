@@ -74,11 +74,9 @@ class HealthRouterHost extends StatefulWidget {
 }
 
 class _HealthRouterHostState extends State<HealthRouterHost>
-  with WidgetsBindingObserver {
+    with WidgetsBindingObserver {
   late final _router = _buildHealthRouter();
-  late final _coordinator = HealthAppCoordinator(
-    router: _router,
-  );
+  late final _coordinator = HealthAppCoordinator(router: _router);
 
   @override
   void initState() {
@@ -101,16 +99,17 @@ class _HealthRouterHostState extends State<HealthRouterHost>
   }
 
   @override
-  Widget build(BuildContext context) => BlocListener<OnboardingBloc, OnboardingState>(
-      listenWhen: (previous, current) => previous != current,
-      listener: _coordinator.handleOnboardingStateChange,
-      child: MaterialApp.router(
-        title: 'Health Snapshot',
-        debugShowCheckedModeBanner: false,
-        theme: buildAppTheme(),
-        routerConfig: _router,
-      ),
-  );
+  Widget build(BuildContext context) =>
+      BlocListener<OnboardingBloc, OnboardingState>(
+        listenWhen: (previous, current) => previous != current,
+        listener: _coordinator.handleOnboardingStateChange,
+        child: MaterialApp.router(
+          title: 'Health Snapshot',
+          debugShowCheckedModeBanner: false,
+          theme: buildAppTheme(),
+          routerConfig: _router,
+        ),
+      );
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {

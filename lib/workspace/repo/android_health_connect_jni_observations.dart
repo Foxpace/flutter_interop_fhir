@@ -94,10 +94,10 @@ extension _AndroidHealthConnectJniObservations
     gen.HealthConnectClient client,
     ObservationSummary observation,
   ) async {
-    final medicalObservationId = gen.MedicalResourceId(
-      observation.medicalDataSourceId!.toJString(),
-      gen.FhirResource.FHIR_RESOURCE_TYPE_OBSERVATION,
-      observation.id.toJString(),
+    final medicalObservationId = _medicalResourceId(
+      dataSourceId: observation.medicalDataSourceId!,
+      resourceType: gen.FhirResource.FHIR_RESOURCE_TYPE_OBSERVATION,
+      resourceId: observation.id,
     );
     final medicalObservationIds = _toJavaMedicalResourceIdList(
       <gen.MedicalResourceId>[medicalObservationId],
@@ -106,7 +106,10 @@ extension _AndroidHealthConnectJniObservations
     await _releaseAfterAsync(medicalObservationIds, (
       medicalObservationIds,
     ) async {
-      await client.deleteMedicalResources(medicalObservationIds);
+      await _deleteMedicalResourcesWithSafeBridge(
+        client,
+        medicalObservationIds,
+      );
     });
   }
 

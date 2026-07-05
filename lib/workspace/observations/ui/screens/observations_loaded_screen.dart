@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_interop_fhir/app/ui/feedback/icon_circle_badge.dart';
 import 'package:flutter_interop_fhir/app/ui/formatters/date_time_formatter.dart';
-import 'package:flutter_interop_fhir/workspace/bloc/health_state.dart';
 import 'package:flutter_interop_fhir/workspace/workspace_models.dart';
 
-class ObservationsLoadedScreen extends StatelessWidget {
+class ObservationsLoadedScreen extends StatefulWidget {
   const ObservationsLoadedScreen({
     required this.snapshot,
     required this.observationSelection,
+    required this.selectedRange,
+    required this.onSelectRange,
     required this.onSelectCategory,
     required this.onCreateObservation,
     required this.onEditObservation,
@@ -18,32 +19,71 @@ class ObservationsLoadedScreen extends StatelessWidget {
 
   final HealthSnapshot? snapshot;
   final HealthObservationSelection observationSelection;
+  final HealthObservationRange selectedRange;
+  final ValueChanged<HealthObservationRange> onSelectRange;
   final ValueChanged<ObservationKind?> onSelectCategory;
   final VoidCallback onCreateObservation;
   final ValueChanged<ObservationSummary> onEditObservation;
   final ValueChanged<ObservationSummary> onDeleteObservation;
 
   @override
+  State<ObservationsLoadedScreen> createState() =>
+      _ObservationsLoadedScreenState();
+}
+
+class _ObservationsLoadedScreenState extends State<ObservationsLoadedScreen> {
+  late final _scrollController = ScrollController();
+
+  @override
+  void didUpdateWidget(covariant ObservationsLoadedScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.observationSelection.selectedKind !=
+            widget.observationSelection.selectedKind ||
+        oldWidget.selectedRange != widget.selectedRange) {
+      _scrollToTop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToTop() {
+    if (!_scrollController.hasClients) {
+      return;
+    }
+    _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final observations = snapshot?.observations ?? const <ObservationSummary>[];
-    final filtered = observationSelection.filteredObservations;
+    final filtered = widget.observationSelection.filteredObservations;
 
     return Column(
       children: [
         _ObservationsHeader(
-          observations: observations,
-          selectedCategory: observationSelection.selectedKind,
-          onCategorySelected: onSelectCategory,
+          selectedRange: widget.selectedRange,
+          selectedCategory: widget.observationSelection.selectedKind,
+          onRangeSelected: widget.onSelectRange,
+          onCategorySelected: widget.onSelectCategory,
         ),
         Expanded(
           child: Stack(
             children: [
               if (filtered.isEmpty)
                 _EmptyObservationsView(
-                  hasActiveFilter: observationSelection.hasActiveFilter,
+                  hasActiveFilter: widget.observationSelection.hasActiveFilter,
                 )
               else
                 ListView.separated(
+                  controller: _scrollController,
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
                   itemCount: filtered.length,
@@ -53,10 +93,10 @@ class ObservationsLoadedScreen extends StatelessWidget {
                     return _MinimalObservationTile(
                       observation: observation,
                       onEdit: observation.supportsEdit
-                          ? () => onEditObservation(observation)
+                          ? () => widget.onEditObservation(observation)
                           : null,
                       onDelete: observation.supportsDelete
-                          ? () => onDeleteObservation(observation)
+                          ? () => widget.onDeleteObservation(observation)
                           : null,
                     );
                   },
@@ -65,7 +105,7 @@ class ObservationsLoadedScreen extends StatelessWidget {
                 right: 16,
                 bottom: 16,
                 child: FloatingActionButton(
-                  onPressed: onCreateObservation,
+                  onPressed: widget.onCreateObservation,
                   child: const Icon(Icons.add),
                 ),
               ),
@@ -79,23 +119,55 @@ class ObservationsLoadedScreen extends StatelessWidget {
 
 class _ObservationsHeader extends StatelessWidget {
   const _ObservationsHeader({
-    required this.observations,
+    required this.selectedRange,
     required this.selectedCategory,
+    required this.onRangeSelected,
     required this.onCategorySelected,
   });
 
-  final List<ObservationSummary> observations;
+  final HealthObservationRange selectedRange;
   final ObservationKind? selectedCategory;
+  final ValueChanged<HealthObservationRange> onRangeSelected;
   final ValueChanged<ObservationKind?> onCategorySelected;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-    child: _CategoryBar(
-      selectedCategory: selectedCategory,
-      observations: observations,
-      onCategorySelected: onCategorySelected,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _RangeBar(
+          selectedRange: selectedRange,
+          onRangeSelected: onRangeSelected,
+        ),
+        const SizedBox(height: 12),
+        _CategoryBar(
+          selectedCategory: selectedCategory,
+          onCategorySelected: onCategorySelected,
+        ),
+      ],
     ),
+  );
+}
+
+class _RangeBar extends StatelessWidget {
+  const _RangeBar({required this.selectedRange, required this.onRangeSelected});
+
+  final HealthObservationRange selectedRange;
+  final ValueChanged<HealthObservationRange> onRangeSelected;
+
+  @override
+  Widget build(BuildContext context) => SegmentedButton<HealthObservationRange>(
+    segments: HealthObservationRange.values
+        .map(
+          (range) => ButtonSegment<HealthObservationRange>(
+            value: range,
+            label: Text(range.label),
+          ),
+        )
+        .toList(growable: false),
+    selected: <HealthObservationRange>{selectedRange},
+    onSelectionChanged: (selection) => onRangeSelected(selection.first),
   );
 }
 
@@ -160,12 +232,10 @@ class _EmptyObservationsView extends StatelessWidget {
 class _CategoryBar extends StatelessWidget {
   const _CategoryBar({
     required this.selectedCategory,
-    required this.observations,
     required this.onCategorySelected,
   });
 
   final ObservationKind? selectedCategory;
-  final List<ObservationSummary> observations;
   final ValueChanged<ObservationKind?> onCategorySelected;
 
   static const _categories = <_CategoryDef>[
@@ -192,12 +262,6 @@ class _CategoryBar extends StatelessWidget {
     ),
   ];
 
-  int _countForCategory(ObservationKind? category) => category == null
-      ? observations.length
-      : observations
-            .where((observation) => observation.kind == category)
-            .length;
-
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
@@ -209,8 +273,7 @@ class _CategoryBar extends StatelessWidget {
               child: _CircularCategoryButton(
                 icon: cat.icon,
                 label: cat.label,
-                count: _countForCategory(cat.category),
-                isSelected: selectedCategory == cat.category,
+                isSelected: cat.isSelected(selectedCategory),
                 onTap: () => onCategorySelected(cat.category),
               ),
             ),
@@ -230,20 +293,22 @@ class _CategoryDef {
   final ObservationKind? category;
   final String label;
   final IconData icon;
+
+  bool isSelected(ObservationKind? selectedCategory) => category == null
+      ? selectedCategory == null
+      : category == selectedCategory;
 }
 
 class _CircularCategoryButton extends StatelessWidget {
   const _CircularCategoryButton({
     required this.icon,
     required this.label,
-    required this.count,
     required this.isSelected,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
-  final int count;
   final bool isSelected;
   final VoidCallback onTap;
 
@@ -283,13 +348,6 @@ class _CircularCategoryButton extends StatelessWidget {
               color: isSelected
                   ? colorScheme.primary
                   : colorScheme.onSurfaceVariant,
-            ),
-          ),
-          Text(
-            count > 0 ? '$count' : '',
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontSize: 10,
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
             ),
           ),
         ],

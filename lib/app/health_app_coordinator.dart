@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_interop_fhir/app/app_routes.dart';
 import 'package:flutter_interop_fhir/onboarding/bloc/onboarding_bloc.dart';
 import 'package:flutter_interop_fhir/onboarding/bloc/onboarding_state.dart';
-import 'package:flutter_interop_fhir/workspace/workspace_bloc.dart';
 
 class HealthAppCoordinator {
   const HealthAppCoordinator({required GoRouter router}) : _router = router;
@@ -22,10 +21,6 @@ class HealthAppCoordinator {
   ) {
     if (state.isLoading || state is OnboardingStateInit) {
       return;
-    }
-
-    if (state.isOnboarded) {
-      syncHealthWorkspace(context, initialIfNeeded: true);
     }
 
     final location = _router.routeInformationProvider.value.uri.path;
@@ -46,21 +41,5 @@ class HealthAppCoordinator {
   void handleAppResumed(BuildContext context) {
     final onboardingBloc = context.read<OnboardingBloc>();
     onboardingBloc.sync();
-    if (onboardingBloc.state.isOnboarded) {
-      syncHealthWorkspace(context, initialIfNeeded: false);
-    }
-  }
-
-  void syncHealthWorkspace(
-    BuildContext context, {
-    required bool initialIfNeeded,
-  }) {
-    final healthBloc = context.read<HealthBloc>();
-    if (initialIfNeeded && healthBloc.state is HealthStateInitial) {
-      healthBloc.initialLoad();
-      return;
-    }
-
-    healthBloc.refresh();
   }
 }

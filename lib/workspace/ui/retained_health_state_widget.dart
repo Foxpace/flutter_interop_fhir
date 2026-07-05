@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 
-import 'package:flutter_interop_fhir/workspace/workspace_bloc.dart';
-
 class RetainedHealthStateWidget extends StatefulWidget {
   const RetainedHealthStateWidget({
-    required this.state,
+    required this.isLoading,
+    required this.errorMessage,
     required this.child,
     super.key,
   });
 
-  final HealthState state;
+  final bool isLoading;
+  final String? errorMessage;
   final Widget child;
 
   @override
@@ -23,15 +23,15 @@ class _RetainedHealthStateWidgetState extends State<RetainedHealthStateWidget> {
   @override
   void initState() {
     super.initState();
-    _syncTransientError(widget.state.transientError?.message);
+    _syncTransientError(widget.errorMessage);
   }
 
   @override
   void didUpdateWidget(covariant RetainedHealthStateWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    final previousMessage = oldWidget.state.transientError?.message;
-    final nextMessage = widget.state.transientError?.message;
+    final previousMessage = oldWidget.errorMessage;
+    final nextMessage = widget.errorMessage;
 
     if (previousMessage != nextMessage) {
       _syncTransientError(nextMessage);
@@ -74,8 +74,8 @@ class _RetainedHealthStateWidgetState extends State<RetainedHealthStateWidget> {
   @override
   Widget build(BuildContext context) => Stack(
     children: [
-      IgnorePointer(ignoring: widget.state.isLoading, child: widget.child),
-      if (widget.state.isLoading)
+      IgnorePointer(ignoring: widget.isLoading, child: widget.child),
+      if (widget.isLoading)
         const Positioned(
           top: 0,
           left: 0,

@@ -1,6 +1,8 @@
 export '../app/model/error_info.dart';
 export 'model/health_availability.dart';
+export 'model/health_observation_page.dart';
 export 'model/health_observation_input.dart';
+export 'model/health_selection.dart';
 export 'model/health_snapshot.dart';
 export 'model/health_workspace.dart';
 export 'model/bridge/bridge_record_item.dart';

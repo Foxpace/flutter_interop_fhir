@@ -62,6 +62,31 @@ final class _AndroidHealthConnectJniRepository
   );
 
   @override
+  Future<HealthWorkspace> readPatientWorkspace() => _runLogged(
+    action: 'readPatientWorkspace',
+    operation: () => _AndroidHealthConnectJniCore(this).readPatientWorkspace(),
+    onSuccess: (workspace) =>
+        'HealthConnectRepository.readPatientWorkspace completed '
+        'profiles=${workspace.profiles.length} '
+        'observations=${workspace.snapshot?.observations.length ?? 0}',
+  );
+
+  @override
+  Future<HealthObservationPage> readObservationRange({
+    required HealthObservationRange range,
+    ObservationKind? kind,
+  }) => _runLogged(
+    action: 'readObservationRange',
+    details: 'kind=${kind?.name ?? 'all'} range=${range.name}',
+    operation: () => _AndroidHealthConnectJniCore(
+      this,
+    ).readObservationRange(kind: kind, range: range),
+    onSuccess: (page) =>
+        'HealthConnectRepository.readObservationRange completed '
+        'items=${page.observations.length}',
+  );
+
+  @override
   Future<void> upsertProfile(LocalPatientProfile profile) => _runLoggedVoid(
     action: 'upsertProfile',
     details: 'profileId=${profile.id}',

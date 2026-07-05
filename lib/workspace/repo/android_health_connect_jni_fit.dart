@@ -1,20 +1,21 @@
 part of 'android_health_connect_jni.dart';
 
 extension _AndroidHealthConnectJniFit on _AndroidHealthConnectJniRepository {
-  Future<List<ObservationSummary>> _loadFitnessObservations(
-    gen.HealthConnectClient client,
-  ) async {
-    final now = DateTime.now().toUtc();
-    final start = now.subtract(Duration(days: _fitnessLookbackDays));
-    final startInstant = _instantFromDateTime(start);
-    final endInstant = _instantFromDateTime(now);
+  Future<List<ObservationSummary>> _loadFitnessObservationsInRange({
+    required gen.HealthConnectClient client,
+    required ObservationKind? kind,
+    required DateTime startAt,
+    required DateTime endAt,
+  }) async {
+    final startInstant = _instantFromDateTime(startAt.toUtc());
+    final endInstant = _instantFromDateTime(endAt.toUtc());
     final timeRange = gen.TimeRangeFilter.between(startInstant, endInstant);
     final resources = <JObject?>[startInstant, endInstant, timeRange];
 
     return _releaseAllAfterAsync(resources, () async {
       final observations = <ObservationSummary>[];
 
-      for (final recordType in _RecordType.values) {
+      for (final recordType in _recordTypesForObservationKind(kind)) {
         observations.addAll(
           await _loadRecordObservations(
             client: client,
@@ -27,33 +28,31 @@ extension _AndroidHealthConnectJniFit on _AndroidHealthConnectJniRepository {
     });
   }
 
+  Future<List<ObservationSummary>> _loadFitnessObservations(
+    gen.HealthConnectClient client,
+  ) async {
+    final now = DateTime.now().toUtc();
+    final start = now.subtract(Duration(days: _fitnessLookbackDays));
+    return _loadFitnessObservationsInRange(
+      client: client,
+      kind: null,
+      startAt: start,
+      endAt: now,
+    );
+  }
+
   Future<List<ObservationSummary>> _loadRecordObservations({
     required gen.HealthConnectClient client,
     required _RecordType recordType,
     required gen.TimeRangeFilter timeRange,
   }) async {
-    final emptyOrigins = _toJavaDataOriginSet(const <gen.DataOrigin>[]);
-    final recordClass = recordType.kClass;
-    final request = gen.ReadRecordsRequest<gen.Record>(
-      recordClass,
-      timeRange,
-      emptyOrigins,
-      false,
-      _healthConnectPageSize,
-      null,
-      0,
-    );
+    final request = _buildFirstRecordReadRequest(recordType, timeRange);
 
-    final resources = <JObject?>[emptyOrigins, recordClass];
-
-    return _releaseAllAfterAsync(
-      resources,
-      () => _loadAllPagesForRecordType(
-        client: client,
-        recordType: recordType,
-        timeRange: timeRange,
-        firstRequest: request,
-      ),
+    return _loadAllPagesForRecordType(
+      client: client,
+      recordType: recordType,
+      timeRange: timeRange,
+      firstRequest: request,
     );
   }
 
@@ -80,9 +79,10 @@ extension _AndroidHealthConnectJniFit on _AndroidHealthConnectJniRepository {
         return summaries;
       }
 
-      currentRequest = _moveToNextReadRequest(
-        currentRequest,
-        _buildNextRecordReadRequest(recordType, timeRange, pageToken),
+      currentRequest = _buildNextRecordReadRequest(
+        recordType,
+        timeRange,
+        pageToken,
       );
     }
   }
@@ -107,10 +107,26 @@ extension _AndroidHealthConnectJniFit on _AndroidHealthConnectJniRepository {
     });
   });
 
-  gen.ReadRecordsRequest<gen.Record> _moveToNextReadRequest(
-    gen.ReadRecordsRequest<gen.Record> previousRequest,
-    gen.ReadRecordsRequest<gen.Record> nextRequest,
-  ) => nextRequest;
+  gen.ReadRecordsRequest<gen.Record> _buildFirstRecordReadRequest(
+    _RecordType recordType,
+    gen.TimeRangeFilter timeRange,
+  ) {
+    final emptyOrigins = _toJavaDataOriginSet(const <gen.DataOrigin>[]);
+    final recordClass = recordType.kClass;
+    final resources = <JObject?>[emptyOrigins, recordClass];
+    return _releaseAllAfter(
+      resources,
+      () => gen.ReadRecordsRequest<gen.Record>(
+        recordClass,
+        timeRange,
+        emptyOrigins,
+        false,
+        _healthConnectPageSize,
+        null,
+        0,
+      ),
+    );
+  }
 
   gen.ReadRecordsRequest<gen.Record> _buildNextRecordReadRequest(
     _RecordType recordType,
@@ -119,11 +135,12 @@ extension _AndroidHealthConnectJniFit on _AndroidHealthConnectJniRepository {
   ) {
     final nextOrigins = _toJavaDataOriginSet(const <gen.DataOrigin>[]);
     final nextToken = nextPageToken.toJString();
-    final resources = <JObject?>[nextOrigins, nextToken];
+    final recordClass = recordType.kClass;
+    final resources = <JObject?>[nextOrigins, nextToken, recordClass];
     return _releaseAllAfter(
       resources,
       () => gen.ReadRecordsRequest.new$2(
-        recordType.kClass,
+        recordClass,
         timeRange,
         nextOrigins,
         false,
@@ -132,6 +149,22 @@ extension _AndroidHealthConnectJniFit on _AndroidHealthConnectJniRepository {
       ),
     );
   }
+
+  List<_RecordType> _recordTypesForObservationKind(ObservationKind? kind) =>
+      switch (kind) {
+        null => _RecordType.values,
+        ObservationKind.activity => const <_RecordType>[_RecordType.steps],
+        ObservationKind.bodyMeasurement => const <_RecordType>[
+          _RecordType.weight,
+          _RecordType.height,
+        ],
+        ObservationKind.vitalSigns => const <_RecordType>[
+          _RecordType.bloodGlucose,
+          _RecordType.bloodPressure,
+          _RecordType.heartRate,
+        ],
+        ObservationKind.laboratory => const <_RecordType>[],
+      };
 }
 
 typedef _HealthRecordSummaryMapper =

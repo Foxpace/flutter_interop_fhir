@@ -12,7 +12,14 @@
 import 'package:flutter_interop_fhir/di/app_module.dart' as _i798;
 import 'package:flutter_interop_fhir/onboarding/bloc/onboarding_bloc.dart'
     as _i241;
-import 'package:flutter_interop_fhir/workspace/bloc/health_bloc.dart' as _i733;
+import 'package:flutter_interop_fhir/workspace/observations/bloc/observations_bloc.dart'
+    as _i924;
+import 'package:flutter_interop_fhir/workspace/observations/repo/observations_repository.dart'
+    as _i143;
+import 'package:flutter_interop_fhir/workspace/patient/bloc/patient_bloc.dart'
+    as _i948;
+import 'package:flutter_interop_fhir/workspace/patient/repo/patient_repository.dart'
+    as _i853;
 import 'package:flutter_interop_fhir/workspace/repo/health_connect_repository.dart'
     as _i1027;
 import 'package:get_it/get_it.dart' as _i174;
@@ -36,9 +43,22 @@ extension GetItInjectableX on _i174.GetIt {
         healthConnectRepository: gh<_i1027.HealthConnectRepository>(),
       ),
     );
-    gh.factory<_i733.HealthBloc>(
-      () => _i733.HealthBloc(
-        healthConnectRepository: gh<_i1027.HealthConnectRepository>(),
+    gh.lazySingleton<_i853.PatientRepository>(
+      () => _i853.HealthConnectPatientRepository(
+        gh<_i1027.HealthConnectRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i143.ObservationsRepository>(
+      () => _i143.HealthConnectObservationsRepository(
+        gh<_i1027.HealthConnectRepository>(),
+      ),
+    );
+    gh.factory<_i948.PatientBloc>(
+      () => _i948.PatientBloc(patientRepository: gh<_i853.PatientRepository>()),
+    );
+    gh.factory<_i924.ObservationsBloc>(
+      () => _i924.ObservationsBloc(
+        observationsRepository: gh<_i143.ObservationsRepository>(),
       ),
     );
     return this;

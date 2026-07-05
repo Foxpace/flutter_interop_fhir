@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:flutter_interop_fhir/workspace/patient/bloc/patient_bloc.dart';
+import 'package:flutter_interop_fhir/workspace/patient/bloc/patient_state.dart';
 import 'package:flutter_interop_fhir/workspace/patient/ui/screens/patient_loaded_screen.dart';
 import 'package:flutter_interop_fhir/workspace/patient/ui/screens/patient_status_screen.dart';
 import 'package:flutter_interop_fhir/workspace/patient/ui/screens/profile_editor_sheet.dart';
 import 'package:flutter_interop_fhir/workspace/ui/retained_health_state_widget.dart';
-import 'package:flutter_interop_fhir/workspace/workspace_bloc.dart';
 import 'package:flutter_interop_fhir/workspace/workspace_models.dart';
 
 class PatientRootScreen extends StatelessWidget {
@@ -13,48 +14,49 @@ class PatientRootScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final healthBloc = context.read<HealthBloc>();
+    final patientBloc = context.read<PatientBloc>();
 
-    return BlocBuilder<HealthBloc, HealthState>(
-      builder: (context, healthState) {
-        final retainedLoadedState = healthState.retainedLoadedState;
+    return BlocBuilder<PatientBloc, PatientState>(
+      builder: (context, patientState) {
+        final retainedLoadedState = patientState.retainedLoadedState;
 
         return RefreshIndicator(
-          onRefresh: healthBloc.refresh,
+          onRefresh: patientBloc.refresh,
           child: retainedLoadedState == null
-              ? switch (healthState) {
-                  HealthStateInitial() => PatientInitialScreen(
-                    onRefresh: healthBloc.refresh,
+              ? switch (patientState) {
+                  PatientStateInitial() => PatientInitialScreen(
+                    onRefresh: patientBloc.refresh,
                     onCreateProfile: () =>
                         _editProfile(context, LocalPatientProfile.empty()),
                   ),
-                  HealthStateLoading() => PatientLoadingScreen(
-                    onRefresh: healthBloc.refresh,
+                  PatientStateLoading() => PatientLoadingScreen(
+                    onRefresh: patientBloc.refresh,
                     onCreateProfile: () =>
                         _editProfile(context, LocalPatientProfile.empty()),
                   ),
-                  HealthStateError(:final errorInfo) => PatientErrorScreen(
+                  PatientStateError(:final errorInfo) => PatientErrorScreen(
                     errorMessage: errorInfo.message,
-                    onRefresh: healthBloc.refresh,
+                    onRefresh: patientBloc.refresh,
                     onCreateProfile: () =>
                         _editProfile(context, LocalPatientProfile.empty()),
                   ),
-                  HealthStateLoaded() => PatientLoadingScreen(
-                    onRefresh: healthBloc.refresh,
+                  PatientStateLoaded() => PatientLoadingScreen(
+                    onRefresh: patientBloc.refresh,
                     onCreateProfile: () =>
                         _editProfile(context, LocalPatientProfile.empty()),
                   ),
                 }
               : RetainedHealthStateWidget(
-                  state: healthState,
+                  isLoading: patientState.isLoading,
+                  errorMessage: patientState.transientError?.message,
                   child: PatientLoadedScreen(
                     snapshot: retainedLoadedState.snapshot,
                     patientSelection: retainedLoadedState.patientSelection,
-                    onSelectPatient: healthBloc.selectPatient,
+                    onSelectPatient: patientBloc.selectPatient,
                     onCreateProfile: () =>
                         _editProfile(context, LocalPatientProfile.empty()),
                     onEditProfile: (profile) => _editProfile(context, profile),
-                    onDeleteProfile: healthBloc.deleteProfile,
+                    onDeleteProfile: patientBloc.deleteProfile,
                   ),
                 ),
         );
@@ -66,7 +68,7 @@ class PatientRootScreen extends StatelessWidget {
     BuildContext context,
     LocalPatientProfile profile,
   ) async {
-    final healthBloc = context.read<HealthBloc>();
+    final patientBloc = context.read<PatientBloc>();
     final updatedProfile = await showModalBottomSheet<LocalPatientProfile>(
       context: context,
       isScrollControlled: true,
@@ -76,6 +78,6 @@ class PatientRootScreen extends StatelessWidget {
     if (!context.mounted || updatedProfile == null) {
       return;
     }
-    await healthBloc.saveProfile(updatedProfile);
+    await patientBloc.saveProfile(updatedProfile);
   }
 }

@@ -1,42 +1,49 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:flutter_interop_fhir/workspace/observations/bloc/observations_bloc.dart';
+import 'package:flutter_interop_fhir/workspace/observations/bloc/observations_state.dart';
 import 'package:flutter_interop_fhir/workspace/observations/ui/screens/observation_editor_sheet.dart';
 import 'package:flutter_interop_fhir/workspace/observations/ui/screens/observations_loaded_screen.dart';
 import 'package:flutter_interop_fhir/workspace/observations/ui/screens/observations_status_screen.dart';
 import 'package:flutter_interop_fhir/workspace/ui/retained_health_state_widget.dart';
 import 'package:flutter_interop_fhir/workspace/workspace_models.dart';
-import 'package:flutter_interop_fhir/workspace/workspace_bloc.dart';
 
 class ObservationsRootScreen extends StatelessWidget {
   const ObservationsRootScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final healthBloc = context.read<HealthBloc>();
+    final observationsBloc = context.read<ObservationsBloc>();
 
-    return BlocBuilder<HealthBloc, HealthState>(
-      builder: (context, healthState) {
-        final retainedLoadedState = healthState.retainedLoadedState;
+    return BlocBuilder<ObservationsBloc, ObservationsState>(
+      builder: (context, observationsState) {
+        final retainedLoadedState = observationsState.retainedLoadedState;
 
         return RefreshIndicator(
-          onRefresh: healthBloc.refresh,
+          onRefresh: observationsBloc.refresh,
           child: retainedLoadedState == null
-              ? switch (healthState) {
-                  HealthStateInitial() => const ObservationsInitialScreen(),
-                  HealthStateLoading() => const ObservationsLoadingScreen(),
-                  HealthStateError(:final errorInfo) => ObservationsErrorScreen(
-                    errorMessage: errorInfo.message,
-                  ),
-                  HealthStateLoaded() => const ObservationsLoadingScreen(),
+              ? switch (observationsState) {
+                  ObservationsStateInitial() =>
+                    const ObservationsInitialScreen(),
+                  ObservationsStateLoading() =>
+                    const ObservationsLoadingScreen(),
+                  ObservationsStateError(:final errorInfo) =>
+                    ObservationsErrorScreen(errorMessage: errorInfo.message),
+                  ObservationsStateLoaded() =>
+                    const ObservationsLoadingScreen(),
                 }
               : RetainedHealthStateWidget(
-                  state: healthState,
+                  isLoading: observationsState.isLoading,
+                  errorMessage: observationsState.transientError?.message,
                   child: ObservationsLoadedScreen(
                     snapshot: retainedLoadedState.snapshot,
                     observationSelection:
                         retainedLoadedState.observationSelection,
-                    onSelectCategory: healthBloc.selectObservationCategory,
+                    selectedRange: retainedLoadedState.range,
+                    onSelectRange: observationsBloc.selectRange,
+                    onSelectCategory:
+                        observationsBloc.selectObservationCategory,
                     onCreateObservation: () =>
                         _editObservation(context, _defaultObservationInput()),
                     onEditObservation: (observation) {
@@ -46,7 +53,7 @@ class ObservationsRootScreen extends StatelessWidget {
                       }
                       _editObservation(context, input);
                     },
-                    onDeleteObservation: healthBloc.deleteObservation,
+                    onDeleteObservation: observationsBloc.deleteObservation,
                   ),
                 ),
         );
@@ -64,7 +71,7 @@ class ObservationsRootScreen extends StatelessWidget {
     BuildContext context,
     HealthObservationInput input,
   ) async {
-    final healthBloc = context.read<HealthBloc>();
+    final observationsBloc = context.read<ObservationsBloc>();
     final updatedInput = await showModalBottomSheet<HealthObservationInput>(
       context: context,
       isScrollControlled: true,
@@ -76,10 +83,10 @@ class ObservationsRootScreen extends StatelessWidget {
     }
 
     if (updatedInput.recordId == null) {
-      await healthBloc.createObservation(updatedInput);
+      await observationsBloc.createObservation(updatedInput);
       return;
     }
 
-    await healthBloc.updateObservation(updatedInput);
+    await observationsBloc.updateObservation(updatedInput);
   }
 }

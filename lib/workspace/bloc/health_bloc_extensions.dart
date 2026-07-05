@@ -1,4 +1,3 @@
-import 'package:flutter_interop_fhir/workspace/bloc/health_state.dart';
 import 'package:flutter_interop_fhir/workspace/workspace_models.dart';
 
 extension ObservationSelectionListX on List<ObservationSummary>? {

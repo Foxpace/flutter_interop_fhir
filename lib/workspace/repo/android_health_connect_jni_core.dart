@@ -55,6 +55,83 @@ extension _AndroidHealthConnectJniCore on _AndroidHealthConnectJniRepository {
     }
   }
 
+  Future<HealthWorkspace> readPatientWorkspace() async {
+    final availability = await getAvailability();
+
+    if (!availability.sdkAvailable || !availability.canSyncAnyData) {
+      return HealthWorkspace(availability: availability);
+    }
+
+    final action = _loadPatientWorkspaceSnapshot(availability);
+
+    try {
+      return await action;
+    } catch (error) {
+      logger.e('Health Connect patient workspace load failed', error: '$error');
+      rethrow;
+    }
+  }
+
+  Future<HealthObservationPage> readObservationRange({
+    required ObservationKind? kind,
+    required HealthObservationRange range,
+  }) async {
+    final availability = await getAvailability();
+    final now = DateTime.now();
+    final startAt = range.startAt(now);
+
+    if (!availability.sdkAvailable || !availability.canSyncAnyData) {
+      return HealthObservationPage(
+        availability: availability,
+        fhirVersion: _appFhirVersion,
+        lastSyncedAt: now,
+      );
+    }
+
+    final canReadMedical =
+        availability.access == HealthAccessLevel.medical ||
+        availability.access == HealthAccessLevel.full;
+    final canReadFitness =
+        availability.access == HealthAccessLevel.fitness ||
+        availability.access == HealthAccessLevel.full;
+
+    return _withHealthConnectSession((context, client) async {
+      final observations = <ObservationSummary>[];
+
+      if (canReadMedical && _shouldLoadMedicalKind(kind)) {
+        final medicalResources = await _loadMedicalWorkspaceResources(
+          client,
+          true,
+        );
+        observations.addAll(
+          _filterObservationsByRange(
+            _toMedicalObservationSummaries(medicalResources),
+            startAt: startAt,
+            endAt: now,
+          ),
+        );
+      }
+
+      if (canReadFitness) {
+        observations.addAll(
+          await _loadFitnessObservationsInRange(
+            client: client,
+            kind: kind,
+            startAt: startAt,
+            endAt: now,
+          ),
+        );
+      }
+
+      return HealthObservationPage(
+        availability: availability,
+        fhirVersion: _appFhirVersion,
+        lastSyncedAt: now,
+        observations: observations..sort(_sortObservationsNewestFirst),
+      );
+    });
+  }
+
   Future<HealthWorkspace> _loadWorkspaceSnapshot(
     HealthAvailability availability,
   ) => _withHealthConnectSession((context, client) async {
@@ -101,6 +178,43 @@ extension _AndroidHealthConnectJniCore on _AndroidHealthConnectJniRepository {
     );
   });
 
+  Future<HealthWorkspace> _loadPatientWorkspaceSnapshot(
+    HealthAvailability availability,
+  ) => _withHealthConnectSession((context, client) async {
+    final packageName = context.packageNameText;
+    final canReadMedical =
+        availability.access == HealthAccessLevel.medical ||
+        availability.access == HealthAccessLevel.full;
+
+    final appDataSource = canReadMedical && packageName != null
+        ? await _loadAppMedicalDataSource(client, packageName)
+        : null;
+    final medicalResources = await _loadMedicalWorkspaceResources(
+      client,
+      canReadMedical,
+    );
+    final patients = _toPatientSummaries(medicalResources.patients);
+    final medicalObservations = _toMedicalObservationSummaries(
+      medicalResources,
+    );
+    final profiles = _toLocalPatientProfiles(appDataSource, medicalResources);
+    final snapshot = _buildWorkspaceSnapshot(
+      patients: patients,
+      medicalObservations: medicalObservations,
+      fitnessObservations: const <ObservationSummary>[],
+    );
+
+    logger.i(
+      'Loaded patient workspace patients=${patients.length}, observations=${snapshot.observations.length}',
+    );
+
+    return HealthWorkspace(
+      availability: availability,
+      profiles: profiles,
+      snapshot: snapshot,
+    );
+  });
+
   HealthAvailability _buildAvailability({
     required HealthRuntimeStatus status,
     required HealthAccessLevel access,
@@ -135,6 +249,34 @@ extension _AndroidHealthConnectJniCore on _AndroidHealthConnectJniRepository {
       gen.Instant.ofEpochMilli(value.millisecondsSinceEpoch)!;
 
   gen.ZoneOffset get _zoneOffsetUtc => gen.ZoneOffset.UTC!;
+}
+
+bool _shouldLoadMedicalKind(ObservationKind? kind) =>
+    kind == null ||
+    kind == ObservationKind.vitalSigns ||
+    kind == ObservationKind.laboratory;
+
+List<ObservationSummary> _filterObservationsByRange(
+  List<ObservationSummary> observations, {
+  required DateTime startAt,
+  required DateTime endAt,
+}) => observations
+    .where((observation) {
+      final effectiveAt = observation.effectiveAt;
+      if (effectiveAt == null) {
+        return false;
+      }
+      return !effectiveAt.isBefore(startAt) && !effectiveAt.isAfter(endAt);
+    })
+    .toList(growable: false);
+
+int _sortObservationsNewestFirst(
+  ObservationSummary left,
+  ObservationSummary right,
+) {
+  final leftValue = left.effectiveAt?.millisecondsSinceEpoch ?? 0;
+  final rightValue = right.effectiveAt?.millisecondsSinceEpoch ?? 0;
+  return rightValue.compareTo(leftValue);
 }
 
 final class _MedicalResourceGroupSpec {
@@ -327,15 +469,6 @@ extension _AndroidHealthConnectJniWorkspaceFactory
       jsonDecode(data) as Map<String, dynamic>,
     );
     return resource.subject.reference.split('/').last;
-  }
-
-  int _sortObservationsNewestFirst(
-    ObservationSummary left,
-    ObservationSummary right,
-  ) {
-    final leftValue = left.effectiveAt?.millisecondsSinceEpoch ?? 0;
-    final rightValue = right.effectiveAt?.millisecondsSinceEpoch ?? 0;
-    return rightValue.compareTo(leftValue);
   }
 
   List<_MedicalResourceGroupSpec> get _medicalWorkspaceResourceSpecs =>

@@ -49,9 +49,7 @@ class ProfileEditorCubit extends Cubit<ProfileEditorState> {
     }
     if (birthDate.isNotEmpty && DateTime.tryParse(birthDate) == null) {
       emit(
-        state.copyWith(
-          errorText: 'Birth date must use the YYYY-MM-DD format.',
-        ),
+        state.copyWith(errorText: 'Birth date must use the YYYY-MM-DD format.'),
       );
       return;
     }

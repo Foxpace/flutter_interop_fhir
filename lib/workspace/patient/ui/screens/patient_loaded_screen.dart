@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_interop_fhir/app/ui/feedback/icon_circle_badge.dart';
 import 'package:flutter_interop_fhir/app/ui/formatters/date_time_formatter.dart';
 import 'package:flutter_interop_fhir/app/ui/layout/app_scroll_body.dart';
-import 'package:flutter_interop_fhir/workspace/bloc/health_state.dart';
 import 'package:flutter_interop_fhir/workspace/workspace_models.dart';
 
 class PatientLoadedScreen extends StatelessWidget {

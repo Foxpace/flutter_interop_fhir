@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:flutter_interop_fhir/app/app_routes.dart';
-import 'package:flutter_interop_fhir/workspace/workspace_bloc.dart';
 import 'package:flutter_interop_fhir/workspace/workspace_models.dart';
 
 class HomeShellScreen extends StatelessWidget {
   const HomeShellScreen({
     required this.navigationShell,
     required this.onRefresh,
+    required this.onOpenSettings,
+    required this.selectedPatient,
     super.key,
   });
 
   final StatefulNavigationShell navigationShell;
   final VoidCallback onRefresh;
+  final VoidCallback onOpenSettings;
+  final LocalPatientProfile? selectedPatient;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -24,6 +26,8 @@ class HomeShellScreen extends StatelessWidget {
         _HomeShellAppBarActions(
           currentIndex: navigationShell.currentIndex,
           onRefresh: onRefresh,
+          onOpenSettings: onOpenSettings,
+          selectedPatient: selectedPatient,
         ),
       ],
     ),
@@ -32,9 +36,6 @@ class HomeShellScreen extends StatelessWidget {
       navigationShell: navigationShell,
     ),
   );
-
-  static LocalPatientProfile? _extractSelectedPatient(HealthState state) =>
-      state.retainedLoadedState?.patientSelection.displayProfile;
 }
 
 class _HomeShellTitle extends StatelessWidget {
@@ -57,10 +58,14 @@ class _HomeShellAppBarActions extends StatelessWidget {
   const _HomeShellAppBarActions({
     required this.currentIndex,
     required this.onRefresh,
+    required this.onOpenSettings,
+    required this.selectedPatient,
   });
 
   final int currentIndex;
   final VoidCallback onRefresh;
+  final VoidCallback onOpenSettings;
+  final LocalPatientProfile? selectedPatient;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -68,10 +73,10 @@ class _HomeShellAppBarActions extends StatelessWidget {
     children: [
       IconButton(
         tooltip: 'Open Health Connect',
-        onPressed: () => context.read<HealthBloc>().openSettings(),
+        onPressed: onOpenSettings,
         icon: const Icon(Icons.favorite_outline_rounded),
       ),
-      if (currentIndex == 1) const _PatientQrAction(),
+      if (currentIndex == 1) _PatientQrAction(profile: selectedPatient),
       IconButton(
         tooltip: 'Refresh',
         onPressed: onRefresh,
@@ -82,26 +87,23 @@ class _HomeShellAppBarActions extends StatelessWidget {
 }
 
 class _PatientQrAction extends StatelessWidget {
-  const _PatientQrAction();
+  const _PatientQrAction({required this.profile});
+
+  final LocalPatientProfile? profile;
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<HealthBloc, HealthState>(
-    buildWhen: (previous, current) =>
-        HomeShellScreen._extractSelectedPatient(previous) !=
-        HomeShellScreen._extractSelectedPatient(current),
-    builder: (context, state) {
-      final profile = HomeShellScreen._extractSelectedPatient(state);
-      if (profile == null) {
-        return const SizedBox.shrink();
-      }
+  Widget build(BuildContext context) {
+    final selectedProfile = profile;
+    if (selectedProfile == null) {
+      return const SizedBox.shrink();
+    }
 
-      return IconButton(
-        tooltip: 'Show QR Code',
-        onPressed: () => context.push(AppRoutes.qrCode, extra: profile),
-        icon: const Icon(Icons.qr_code_rounded),
-      );
-    },
-  );
+    return IconButton(
+      tooltip: 'Show QR Code',
+      onPressed: () => context.push(AppRoutes.qrCode, extra: selectedProfile),
+      icon: const Icon(Icons.qr_code_rounded),
+    );
+  }
 }
 
 class _HomeShellNavigationBar extends StatelessWidget {
