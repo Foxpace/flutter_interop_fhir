@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Flutter Interop FHIR</title>
+  <defs>
+    <linearGradient id="tile" x2="1" y2="1">
+      <stop stop-color="#1474B2"/>
+      <stop offset="1" stop-color="#142D65"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="122" height="122" rx="30" fill="url(#tile)"/>
+  <g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M37 24h54q8 0 8 8v64q0 8-8 8H37q-8 0-8-8V32q0-8 8-8z"/>
+    <path d="M64 40v24M52 52h24" stroke="#84F5D7" stroke-width="9"/>
+    <path d="M46 81h36"/>
+  </g>
+</svg>
