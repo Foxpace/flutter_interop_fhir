@@ -1,23 +1,31 @@
-# Flutter Interop FHIR
+<p align="center">
+  <img src="docs/images/readme/icon.svg" width="132" alt="Flutter Interop FHIR icon">
+</p>
 
-Flutter prototype for reading and shaping Android Health Connect data into app-friendly and FHIR-oriented models through JNI.
+<h1 align="center">Flutter Interop FHIR</h1>
 
-This project is a playground for native interoperability in a health app context. It shows how a Flutter UI can stay clean and reactive while Android-specific Health Connect access lives behind a repository boundary powered by `jni`, `jni_flutter`, and generated bindings from `jnigen`.
+<p align="center">
+  Read Android Health Connect records from Flutter through generated JNI bindings.
+</p>
 
-### Screenshots
+<p align="center">
+  <img alt="UI Flutter" src="https://img.shields.io/badge/UI-Flutter-02569B?logo=flutter&amp;logoColor=white">
+  <img alt="Android Health Connect" src="https://img.shields.io/badge/Android-Health%20Connect-26885E?logo=android&amp;logoColor=white">
+  <img alt="Interop JNI" src="https://img.shields.io/badge/Interop-JNI-7155AC">
+  <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-228363"></a>
+</p>
+
+## The idea
+
+How much Android code does a Flutter screen need to understand a health record? In this prototype, a repository calls Health Connect through generated JNI bindings and maps the results into Dart models. A Cubit gives the screen the data it needs to display a patient or an observation.
+
+## See it in use
 
 | Observations                        | Patient                             | QR Code                             |
 | ----------------------------------- | ----------------------------------- | ----------------------------------- |
-| <img src="img/1.png" width="240" /> | <img src="img/2.png" width="240" /> | <img src="img/3.png" width="240" /> |
+| <img src="img/1.png" alt="Observations" width="240" /> | <img src="img/2.png" alt="Patient" width="240" /> | <img src="img/3.png" alt="QR code" width="240" /> |
 
-## Why This App Exists
-
-- Explore Flutter <-> Android interoperability without falling back to large platform-channel surfaces.
-- Read Health Connect medical and fitness records on Android.
-- Map native resources into Dart models that can be shown, edited, and extended in a Flutter app.
-- Keep the architecture ready for production-style layering even though the repo is a prototype.
-
-## What The App Does
+## What the app does
 
 The current app flow focuses on Health Connect onboarding and workspace features:
 
